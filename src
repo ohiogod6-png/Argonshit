@@ -1,0 +1,1497 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ADMIN_IDS = {
+	[game.CreatorId] = true,
+}
+
+local adminEvent = ReplicatedStorage:FindFirstChild("AdminAction")
+if not adminEvent then
+	adminEvent = Instance.new("RemoteEvent")
+	adminEvent.Name = "AdminAction"
+	adminEvent.Parent = ReplicatedStorage
+end
+
+adminEvent.OnServerEvent:Connect(function(player, action, targetUserId)
+	if not ADMIN_IDS[player.UserId] then
+		return
+	end
+
+	local targetPlayer = Players:GetPlayerByUserId(targetUserId)
+	if not targetPlayer or targetPlayer == player then
+		return
+	end
+
+	local char = player.Character
+	local targetChar = targetPlayer.Character
+	if not char or not targetChar then
+		return
+	end
+
+	local root = char:FindFirstChild("HumanoidRootPart")
+	local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+
+	if action == "Goto" and root and targetRoot then
+		root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 3)
+	elseif action == "Bring" and root and targetRoot then
+		targetRoot.CFrame = root.CFrame + Vector3.new(0, 3, 3)
+	end
+end)
+
+local function buildAdminUI(player)
+	local playerGui = player:WaitForChild("PlayerGui")
+	if playerGui:FindFirstChild("GlassAdminMenu") then
+		return
+	end
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "GlassAdminMenu"
+	screenGui.ResetOnSpawn = false
+	screenGui.IgnoreGuiInset = true
+	screenGui.Parent = playerGui
+
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Name = "ToggleBtn"
+	toggleBtn.Size = UDim2.new(0, 44, 0, 44)
+	toggleBtn.Position = UDim2.new(1, -60, 0, 16)
+	toggleBtn.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	toggleBtn.BackgroundTransparency = 0.25
+	toggleBtn.Text = "TP"
+	toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleBtn.Font = Enum.Font.GothamBold
+	toggleBtn.TextSize = 14
+	toggleBtn.Parent = screenGui
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(1, 0)
+	toggleCorner.Parent = toggleBtn
+
+	local toggleStroke = Instance.new("UIStroke")
+	toggleStroke.Thickness = 1.5
+	toggleStroke.Color = Color3.fromRGB(255, 255, 255)
+	toggleStroke.Transparency = 0.4
+	toggleStroke.Parent = toggleBtn
+
+	local mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0.88, 0, 0, 340)
+	mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	mainFrame.BackgroundTransparency = 0.25
+	mainFrame.BorderSizePixel = 0
+	mainFrame.ClipsDescendants = true
+	mainFrame.Parent = screenGui
+
+	local sizeConstraint = Instance.new("UISizeConstraint")
+	sizeConstraint.MaxSize = Vector2.new(320, 360)
+	sizeConstraint.MinSize = Vector2.new(260, 42)
+	sizeConstraint.Parent = mainFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = mainFrame
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 2
+	stroke.Color = Color3.fromRGB(255, 255, 255)
+	stroke.Parent = mainFrame
+
+	local strokeGradient = Instance.new("UIGradient")
+	strokeGradient.Name = "GlowGradient"
+	strokeGradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 25)),
+		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(40, 40, 50)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(40, 40, 50)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 25))
+	})
+	strokeGradient.Parent = stroke
+
+	local topBar = Instance.new("Frame")
+	topBar.Name = "TopBar"
+	topBar.Size = UDim2.new(1, 0, 0, 44)
+	topBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	topBar.BackgroundTransparency = 0.94
+	topBar.BorderSizePixel = 0
+	topBar.Active = true
+	topBar.Parent = mainFrame
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, -54, 1, 0)
+	titleLabel.Position = UDim2.new(0, 14, 0, 0)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Text = "ADMIN TELEPORT"
+	titleLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 14
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.Parent = topBar
+
+	local minButton = Instance.new("TextButton")
+	minButton.Name = "MinButton"
+	minButton.Size = UDim2.new(0, 32, 0, 32)
+	minButton.Position = UDim2.new(1, -38, 0.5, -16)
+	minButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	minButton.BackgroundTransparency = 0.88
+	minButton.Text = "-"
+	minButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	minButton.Font = Enum.Font.GothamBold
+	minButton.TextSize = 18
+	minButton.Parent = topBar
+
+	local minCorner = Instance.new("UICorner")
+	minCorner.CornerRadius = UDim.new(0, 8)
+	minCorner.Parent = minButton
+
+	local contentFrame = Instance.new("Frame")
+	contentFrame.Name = "ContentFrame"
+	contentFrame.Size = UDim2.new(1, -24, 1, -54)
+	contentFrame.Position = UDim2.new(0, 12, 0, 48)
+	contentFrame.BackgroundTransparency = 1
+	contentFrame.Parent = mainFrame
+
+	local playerList = Instance.new("ScrollingFrame")
+	playerList.Name = "PlayerList"
+	playerList.Size = UDim2.new(1, 0, 0, 165)
+	playerList.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+	playerList.BackgroundTransparency = 0.45
+	playerList.BorderSizePixel = 0
+	playerList.ScrollBarThickness = 5
+	playerList.ScrollingDirection = Enum.ScrollingDirection.Y
+	playerList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	playerList.CanvasSize = UDim2.new(0, 0, 0, 0)
+	playerList.Parent = contentFrame
+
+	local listCorner = Instance.new("UICorner")
+	listCorner.CornerRadius = UDim.new(0, 10)
+	listCorner.Parent = playerList
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 6)
+	listLayout.Parent = playerList
+
+	local listPadding = Instance.new("UIPadding")
+	listPadding.PaddingTop = UDim.new(0, 6)
+	listPadding.PaddingBottom = UDim.new(0, 6)
+	listPadding.PaddingLeft = UDim.new(0, 6)
+	listPadding.PaddingRight = UDim.new(0, 6)
+	listPadding.Parent = playerList
+
+	local selectedDisplay = Instance.new("TextLabel")
+	selectedDisplay.Name = "SelectedDisplay"
+	selectedDisplay.Size = UDim2.new(1, 0, 0, 34)
+	selectedDisplay.Position = UDim2.new(0, 0, 0, 175)
+	selectedDisplay.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	selectedDisplay.BackgroundTransparency = 0.92
+	selectedDisplay.Text = "Selected: None"
+	selectedDisplay.TextColor3 = Color3.fromRGB(210, 210, 220)
+	selectedDisplay.Font = Enum.Font.GothamMedium
+	selectedDisplay.TextSize = 13
+	selectedDisplay.Parent = contentFrame
+
+	local selCorner = Instance.new("UICorner")
+	selCorner.CornerRadius = UDim.new(0, 8)
+	selCorner.Parent = selectedDisplay
+
+	local function createActionBtn(name, text, posX)
+		local btn = Instance.new("TextButton")
+		btn.Name = name
+		btn.Size = UDim2.new(0.48, 0, 0, 40)
+		btn.Position = UDim2.new(posX, 0, 0, 218)
+		btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		btn.BackgroundTransparency = 0.85
+		btn.Text = text
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 13
+		btn.Parent = contentFrame
+
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = btn
+
+		local s = Instance.new("UIStroke")
+		s.Color = Color3.fromRGB(255, 255, 255)
+		s.Transparency = 0.7
+		s.Parent = btn
+
+		return btn
+	end
+
+	createActionBtn("GotoBtn", "GOTO PLAYER", 0)
+	createActionBtn("BringBtn", "BRING PLAYER", 0.52)
+end
+
+Players.PlayerAdded:Connect(function(player)
+	if ADMIN_IDS[player.UserId] then
+		buildAdminUI(player)
+	end
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+	if ADMIN_IDS[player.UserId] then
+		buildAdminUI(player)
+	end
+end
+Use code with caution.
+
+2. Updated LocalScript (StarterPlayer > StarterPlayerScripts)
+
+Replace your LocalScript with this mobile-compatible version (supports multi-touch finger tracking so your finger won't slip off the drag bar, keeps the menu clamped inside phone screen edges, and wires up the floating TP toggle button):
+lua
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+local adminEvent = ReplicatedStorage:WaitForChild("AdminAction")
+
+local screenGui = playerGui:WaitForChild("GlassAdminMenu", 15)
+if not screenGui then
+	return
+end
+
+local toggleBtn = screenGui:WaitForChild("ToggleBtn")
+local mainFrame = screenGui:WaitForChild("MainFrame")
+local strokeGradient = mainFrame:WaitForChild("UIStroke"):WaitForChild("GlowGradient")
+local topBar = mainFrame:WaitForChild("TopBar")
+local minButton = topBar:WaitForChild("MinButton")
+local contentFrame = mainFrame:WaitForChild("ContentFrame")
+local playerList = contentFrame:WaitForChild("PlayerList")
+local selectedDisplay = contentFrame:WaitForChild("SelectedDisplay")
+local gotoBtn = contentFrame:WaitForChild("GotoBtn")
+local bringBtn = contentFrame:WaitForChild("BringBtn")
+
+local selectedUserId = nil
+
+RunService.RenderStepped:Connect(function(dt)
+	strokeGradient.Rotation = (strokeGradient.Rotation + (120 * dt)) % 360
+end)
+
+toggleBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
+
+gotoBtn.MouseButton1Click:Connect(function()
+	if selectedUserId then
+		adminEvent:FireServer("Goto", selectedUserId)
+	end
+end)
+
+bringBtn.MouseButton1Click:Connect(function()
+	if selectedUserId then
+		adminEvent:FireServer("Bring", selectedUserId)
+	end
+end)
+
+local function refreshPlayers()
+	for _, child in ipairs(playerList:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local item = Instance.new("TextButton")
+		item.Size = UDim2.new(1, 0, 0, 36)
+		item.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		item.BackgroundTransparency = (selectedUserId == plr.UserId) and 0.75 or 0.92
+		item.Text = "  " .. plr.DisplayName .. " (@" .. plr.Name .. ")"
+		item.TextColor3 = Color3.fromRGB(245, 245, 250)
+		item.Font = Enum.Font.Gotham
+		item.TextSize = 13
+		item.TextXAlignment = Enum.TextXAlignment.Left
+		item.Parent = playerList
+
+		local itemCorner = Instance.new("UICorner")
+		itemCorner.CornerRadius = UDim.new(0, 6)
+		itemCorner.Parent = item
+
+		item.MouseButton1Click:Connect(function()
+			selectedUserId = plr.UserId
+			selectedDisplay.Text = "Selected: " .. plr.DisplayName
+			refreshPlayers()
+		end)
+	end
+end
+
+Players.PlayerAdded:Connect(refreshPlayers)
+Players.PlayerRemoving:Connect(function(plr)
+	if selectedUserId == plr.UserId then
+		selectedUserId = nil
+		selectedDisplay.Text = "Selected: None"
+	end
+	task.defer(refreshPlayers)
+end)
+refreshPlayers()
+
+local minimized = false
+minButton.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	minButton.Text = minimized and "+" or "-"
+	local targetSize = minimized and UDim2.new(0.88, 0, 0, 44) or UDim2.new(0.88, 0, 0, 340)
+	TweenService:Create(mainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = targetSize
+	}):Play()
+end)
+
+local activeDragInput = nil
+local dragStart = nil
+local startPos = nil
+
+topBar.InputBegan:Connect(function(input)
+	if activeDragInput then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		activeDragInput = input
+		dragStart = input.Position
+		startPos = mainFrame.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == activeDragInput then
+		local delta = input.Position - dragStart
+		local viewport = workspace.CurrentCamera.ViewportSize
+		local halfW = mainFrame.AbsoluteSize.X / 2
+		local halfH = mainFrame.AbsoluteSize.Y / 2
+
+		local newX = math.clamp(startPos.X.Offset + delta.X, -(viewport.X / 2) + halfW, (viewport.X / 2) - halfW)
+		local newY = math.clamp(startPos.Y.Offset + delta.Y, -(viewport.Y / 2) + halfH, (viewport.Y / 2) - halfH)
+
+		mainFrame.Position = UDim2.new(startPos.X.Scale, newX, startPos.Y.Scale, newY)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input == activeDragInput then
+		activeDragInput = nil
+	end
+end)
+Use code with caution.
+
+What Was Added for Mobile Support
+
+• Touch-Safe Dragging (activeDragInput): Locks onto the exact finger touching TopBar so moving with your left thumb on the virtual thumbstick won't hijack or cancel the drag.
+• Screen-Edge Clamping (math.clamp): Keeps the menu from accidentally getting dragged off-screen on narrow mobile viewports.
+• Responsive Sizing (UISizeConstraint): Automatically shrinks the width to 88% on phones while capping at 320px on tablets and PCs, with taller 36px–40px buttons for easier thumb tapping.
+• Floating TP Button: Sits in the top-right corner so mobile players can hide or reopen the entire menu with one tap.
+Want to refine the mobile experience further? Let me know if you'd like to:
+Make the floating TP button draggable as well so it never overlaps custom HUD iconsAdd a player search bar so you don't have to scroll through long lists on small screensTest mobile screen sizes directly inside Roblox Studio's Device Emulator
+Try without personalization
+
+and add a key system,,,,,,,,,,,,,,,,,,,,,, when the key system is loaded,,,,,,,,,,,,,,,,,,,, and when the user types in the correct code,,,,,,,,,,, they will receive that ui
+
+To add a key system to your Roblox Studio game, the server should validate the secret code first before sending the glassmorphic admin UI to the player's PlayerGui. That way, unauthorized players cannot bypass the lock by editing client-side visibility.
+
+1. Server Script (ServerScriptService)
+
+Replace your existing Server Script with this version. Change "SECRET123" at the top to whatever access key you want players to enter:
+lua
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local VALID_KEY = "SECRET123"
+local unlockedPlayers = {}
+
+local adminEvent = ReplicatedStorage:FindFirstChild("AdminAction")
+if not adminEvent then
+	adminEvent = Instance.new("RemoteEvent")
+	adminEvent.Name = "AdminAction"
+	adminEvent.Parent = ReplicatedStorage
+end
+
+local keyFunction = ReplicatedStorage:FindFirstChild("VerifyAdminKey")
+if not keyFunction then
+	keyFunction = Instance.new("RemoteFunction")
+	keyFunction.Name = "VerifyAdminKey"
+	keyFunction.Parent = ReplicatedStorage
+end
+
+local function createGlowingBorder(parentFrame, gradientName)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 2
+	stroke.Color = Color3.fromRGB(255, 255, 255)
+	stroke.Parent = parentFrame
+
+	local strokeGradient = Instance.new("UIGradient")
+	strokeGradient.Name = gradientName
+	strokeGradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 25)),
+		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(40, 40, 50)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(40, 40, 50)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 25))
+	})
+	strokeGradient.Parent = stroke
+end
+
+local function buildKeyUI(player)
+	local playerGui = player:WaitForChild("PlayerGui")
+	if playerGui:FindFirstChild("KeySystemUI") then
+		return
+	end
+
+	local keyGui = Instance.new("ScreenGui")
+	keyGui.Name = "KeySystemUI"
+	keyGui.ResetOnSpawn = false
+	keyGui.IgnoreGuiInset = true
+	keyGui.Parent = playerGui
+
+	local keyFrame = Instance.new("Frame")
+	keyFrame.Name = "KeyFrame"
+	keyFrame.Size = UDim2.new(0.85, 0, 0, 190)
+	keyFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	keyFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	keyFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	keyFrame.BackgroundTransparency = 0.25
+	keyFrame.BorderSizePixel = 0
+	keyFrame.Parent = keyGui
+
+	local sizeConstraint = Instance.new("UISizeConstraint")
+	sizeConstraint.MaxSize = Vector2.new(300, 190)
+	sizeConstraint.MinSize = Vector2.new(250, 190)
+	sizeConstraint.Parent = keyFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = keyFrame
+
+	createGlowingBorder(keyFrame, "KeyGlowGradient")
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -24, 0, 36)
+	title.Position = UDim2.new(0, 12, 0, 10)
+	title.BackgroundTransparency = 1
+	title.Text = "ENTER ACCESS KEY"
+	title.TextColor3 = Color3.fromRGB(245, 245, 250)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 15
+	title.Parent = keyFrame
+
+	local keyBox = Instance.new("TextBox")
+	keyBox.Name = "KeyBox"
+	keyBox.Size = UDim2.new(1, -32, 0, 40)
+	keyBox.Position = UDim2.new(0, 16, 0, 54)
+	keyBox.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+	keyBox.BackgroundTransparency = 0.35
+	keyBox.PlaceholderText = "Type key here..."
+	keyBox.PlaceholderColor3 = Color3.fromRGB(140, 140, 155)
+	keyBox.Text = ""
+	keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+	keyBox.Font = Enum.Font.GothamMedium
+	keyBox.TextSize = 14
+	keyBox.ClearTextOnFocus = false
+	keyBox.Parent = keyFrame
+
+	local boxCorner = Instance.new("UICorner")
+	boxCorner.CornerRadius = UDim.new(0, 8)
+	boxCorner.Parent = keyBox
+
+	local statusLabel = Instance.new("TextLabel")
+	statusLabel.Name = "StatusLabel"
+	statusLabel.Size = UDim2.new(1, -32, 0, 20)
+	statusLabel.Position = UDim2.new(0, 16, 0, 100)
+	statusLabel.BackgroundTransparency = 1
+	statusLabel.Text = ""
+	statusLabel.TextColor3 = Color3.fromRGB(255, 95, 95)
+	statusLabel.Font = Enum.Font.Gotham
+	statusLabel.TextSize = 12
+	statusLabel.Parent = keyFrame
+
+	local submitBtn = Instance.new("TextButton")
+	submitBtn.Name = "SubmitBtn"
+	submitBtn.Size = UDim2.new(1, -32, 0, 40)
+	submitBtn.Position = UDim2.new(0, 16, 0, 128)
+	submitBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	submitBtn.BackgroundTransparency = 0.85
+	submitBtn.Text = "UNLOCK MENU"
+	submitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	submitBtn.Font = Enum.Font.GothamBold
+	submitBtn.TextSize = 14
+	submitBtn.Parent = keyFrame
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 8)
+	btnCorner.Parent = submitBtn
+
+	local btnStroke = Instance.new("UIStroke")
+	btnStroke.Color = Color3.fromRGB(255, 255, 255)
+	btnStroke.Transparency = 0.7
+	btnStroke.Parent = submitBtn
+end
+
+local function buildAdminUI(player)
+	local playerGui = player:WaitForChild("PlayerGui")
+	if playerGui:FindFirstChild("GlassAdminMenu") then
+		return
+	end
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "GlassAdminMenu"
+	screenGui.ResetOnSpawn = false
+	screenGui.IgnoreGuiInset = true
+	screenGui.Parent = playerGui
+
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Name = "ToggleBtn"
+	toggleBtn.Size = UDim2.new(0, 44, 0, 44)
+	toggleBtn.Position = UDim2.new(1, -60, 0, 16)
+	toggleBtn.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	toggleBtn.BackgroundTransparency = 0.25
+	toggleBtn.Text = "TP"
+	toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleBtn.Font = Enum.Font.GothamBold
+	toggleBtn.TextSize = 14
+	toggleBtn.Parent = screenGui
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(1, 0)
+	toggleCorner.Parent = toggleBtn
+
+	local toggleStroke = Instance.new("UIStroke")
+	toggleStroke.Thickness = 1.5
+	toggleStroke.Color = Color3.fromRGB(255, 255, 255)
+	toggleStroke.Transparency = 0.4
+	toggleStroke.Parent = toggleBtn
+
+	local mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0.88, 0, 0, 340)
+	mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	mainFrame.BackgroundTransparency = 0.25
+	mainFrame.BorderSizePixel = 0
+	mainFrame.ClipsDescendants = true
+	mainFrame.Parent = screenGui
+
+	local sizeConstraint = Instance.new("UISizeConstraint")
+	sizeConstraint.MaxSize = Vector2.new(320, 360)
+	sizeConstraint.MinSize = Vector2.new(260, 42)
+	sizeConstraint.Parent = mainFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = mainFrame
+
+	createGlowingBorder(mainFrame, "GlowGradient")
+
+	local topBar = Instance.new("Frame")
+	topBar.Name = "TopBar"
+	topBar.Size = UDim2.new(1, 0, 0, 44)
+	topBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	topBar.BackgroundTransparency = 0.94
+	topBar.BorderSizePixel = 0
+	topBar.Active = true
+	topBar.Parent = mainFrame
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, -54, 1, 0)
+	titleLabel.Position = UDim2.new(0, 14, 0, 0)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Text = "ADMIN TELEPORT"
+	titleLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 14
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.Parent = topBar
+
+	local minButton = Instance.new("TextButton")
+	minButton.Name = "MinButton"
+	minButton.Size = UDim2.new(0, 32, 0, 32)
+	minButton.Position = UDim2.new(1, -38, 0.5, -16)
+	minButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	minButton.BackgroundTransparency = 0.88
+	minButton.Text = "-"
+	minButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	minButton.Font = Enum.Font.GothamBold
+	minButton.TextSize = 18
+	minButton.Parent = topBar
+
+	local minCorner = Instance.new("UICorner")
+	minCorner.CornerRadius = UDim.new(0, 8)
+	minCorner.Parent = minButton
+
+	local contentFrame = Instance.new("Frame")
+	contentFrame.Name = "ContentFrame"
+	contentFrame.Size = UDim2.new(1, -24, 1, -54)
+	contentFrame.Position = UDim2.new(0, 12, 0, 48)
+	contentFrame.BackgroundTransparency = 1
+	contentFrame.Parent = mainFrame
+
+	local playerList = Instance.new("ScrollingFrame")
+	playerList.Name = "PlayerList"
+	playerList.Size = UDim2.new(1, 0, 0, 165)
+	playerList.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+	playerList.BackgroundTransparency = 0.45
+	playerList.BorderSizePixel = 0
+	playerList.ScrollBarThickness = 5
+	playerList.ScrollingDirection = Enum.ScrollingDirection.Y
+	playerList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	playerList.CanvasSize = UDim2.new(0, 0, 0, 0)
+	playerList.Parent = contentFrame
+
+	local listCorner = Instance.new("UICorner")
+	listCorner.CornerRadius = UDim.new(0, 10)
+	listCorner.Parent = playerList
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 6)
+	listLayout.Parent = playerList
+
+	local listPadding = Instance.new("UIPadding")
+	listPadding.PaddingTop = UDim.new(0, 6)
+	listPadding.PaddingBottom = UDim.new(0, 6)
+	listPadding.PaddingLeft = UDim.new(0, 6)
+	listPadding.PaddingRight = UDim.new(0, 6)
+	listPadding.Parent = playerList
+
+	local selectedDisplay = Instance.new("TextLabel")
+	selectedDisplay.Name = "SelectedDisplay"
+	selectedDisplay.Size = UDim2.new(1, 0, 0, 34)
+	selectedDisplay.Position = UDim2.new(0, 0, 0, 175)
+	selectedDisplay.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	selectedDisplay.BackgroundTransparency = 0.92
+	selectedDisplay.Text = "Selected: None"
+	selectedDisplay.TextColor3 = Color3.fromRGB(210, 210, 220)
+	selectedDisplay.Font = Enum.Font.GothamMedium
+	selectedDisplay.TextSize = 13
+	selectedDisplay.Parent = contentFrame
+
+	local selCorner = Instance.new("UICorner")
+	selCorner.CornerRadius = UDim.new(0, 8)
+	selCorner.Parent = selectedDisplay
+
+	local function createActionBtn(name, text, posX)
+		local btn = Instance.new("TextButton")
+		btn.Name = name
+		btn.Size = UDim2.new(0.48, 0, 0, 40)
+		btn.Position = UDim2.new(posX, 0, 0, 218)
+		btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		btn.BackgroundTransparency = 0.85
+		btn.Text = text
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 13
+		btn.Parent = contentFrame
+
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = btn
+
+		local s = Instance.new("UIStroke")
+		s.Color = Color3.fromRGB(255, 255, 255)
+		s.Transparency = 0.7
+		s.Parent = btn
+
+		return btn
+	end
+
+Use code with caution.
+createActionBtn("GotoBtn", "GOTO PLAYER", 0)
+createActionBtn("BringBtn", "BRING PLAYER", 0.52)
+end
+keyFunction.OnServerInvoke = function(player, submittedKey)
+if typeof(submittedKey) == "string" and submittedKey == VALID_KEY then
+unlockedPlayers[player.UserId] = true
+local keyGui = player.PlayerGui:FindFirstChild("KeySystemUI")
+if keyGui then
+keyGui:Destroy()
+end
+buildAdminUI(player)
+return true
+end
+return false
+end
+adminEvent.OnServerEvent:Connect(function(player, action, targetUserId)
+if not unlockedPlayers[player.UserId] then
+return
+end
+local targetPlayer = Players:GetPlayerByUserId(targetUserId)
+if not targetPlayer or targetPlayer == player then
+return
+end
+local char = player.Character
+local targetChar = targetPlayer.Character
+if not char or not targetChar then
+return
+end
+local root = char:FindFirstChild("HumanoidRootPart")
+local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+if action == "Goto" and root and targetRoot then
+root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 3)
+elseif action == "Bring" and root and targetRoot then
+targetRoot.CFrame = root.CFrame + Vector3.new(0, 3, 3)
+end
+end)
+Players.PlayerAdded:Connect(function(player)
+buildKeyUI(player)
+end)
+Players.PlayerRemoving:Connect(function(player)
+unlockedPlayers[player.UserId] = nil
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+buildKeyUI(player)
+end
+
+### 2. LocalScript (`StarterPlayer > StarterPlayerScripts`)
+Replace your existing LocalScript with this version. It animates the glowing white outline on both the key prompt and the main admin menu, checks the entered key with the server, and initializes the mobile-ready teleport UI once unlocked:
+
+```lua
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+local adminEvent = ReplicatedStorage:WaitForChild("AdminAction")
+local keyFunction = ReplicatedStorage:WaitForChild("VerifyAdminKey")
+
+local activeGradients = {}
+
+RunService.RenderStepped:Connect(function(dt)
+	for i = #activeGradients, 1, -1 do
+		local grad = activeGradients[i]
+		if grad and grad.Parent then
+			grad.Rotation = (grad.Rotation + (120 * dt)) % 360
+		else
+			table.remove(activeGradients, i)
+		end
+	end
+end)
+
+local function initializeAdminMenu(screenGui)
+	local toggleBtn = screenGui:WaitForChild("ToggleBtn")
+	local mainFrame = screenGui:WaitForChild("MainFrame")
+	local strokeGradient = mainFrame:WaitForChild("UIStroke"):WaitForChild("GlowGradient")
+	local topBar = mainFrame:WaitForChild("TopBar")
+	local minButton = topBar:WaitForChild("MinButton")
+	local contentFrame = mainFrame:WaitForChild("ContentFrame")
+	local playerList = contentFrame:WaitForChild("PlayerList")
+	local selectedDisplay = contentFrame:WaitForChild("SelectedDisplay")
+	local gotoBtn = contentFrame:WaitForChild("GotoBtn")
+	local bringBtn = contentFrame:WaitForChild("BringBtn")
+
+	table.insert(activeGradients, strokeGradient)
+
+	local selectedUserId = nil
+
+	toggleBtn.MouseButton1Click:Connect(function()
+		mainFrame.Visible = not mainFrame.Visible
+	end)
+
+	gotoBtn.MouseButton1Click:Connect(function()
+		if selectedUserId then
+			adminEvent:FireServer("Goto", selectedUserId)
+		end
+	end)
+
+	bringBtn.MouseButton1Click:Connect(function()
+		if selectedUserId then
+			adminEvent:FireServer("Bring", selectedUserId)
+		end
+	end)
+
+	local function refreshPlayers()
+		for _, child in ipairs(playerList:GetChildren()) do
+			if child:IsA("TextButton") then
+				child:Destroy()
+			end
+		end
+
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local item = Instance.new("TextButton")
+			item.Size = UDim2.new(1, 0, 0, 36)
+			item.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			item.BackgroundTransparency = (selectedUserId == plr.UserId) and 0.75 or 0.92
+			item.Text = "  " .. plr.DisplayName .. " (@" .. plr.Name .. ")"
+			item.TextColor3 = Color3.fromRGB(245, 245, 250)
+			item.Font = Enum.Font.Gotham
+			item.TextSize = 13
+			item.TextXAlignment = Enum.TextXAlignment.Left
+			item.Parent = playerList
+
+			local itemCorner = Instance.new("UICorner")
+			itemCorner.CornerRadius = UDim.new(0, 6)
+			itemCorner.Parent = item
+
+			item.MouseButton1Click:Connect(function()
+				selectedUserId = plr.UserId
+				selectedDisplay.Text = "Selected: " .. plr.DisplayName
+				refreshPlayers()
+			end)
+		end
+	end
+
+	Players.PlayerAdded:Connect(refreshPlayers)
+	Players.PlayerRemoving:Connect(function(plr)
+		if selectedUserId == plr.UserId then
+			selectedUserId = nil
+			selectedDisplay.Text = "Selected: None"
+		end
+		task.defer(refreshPlayers)
+	end)
+	refreshPlayers()
+
+	local minimized = false
+	minButton.MouseButton1Click:Connect(function()
+		minimized = not minimized
+		minButton.Text = minimized and "+" or "-"
+		local targetSize = minimized and UDim2.new(0.88, 0, 0, 44) or UDim2.new(0.88, 0, 0, 340)
+		TweenService:Create(mainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = targetSize
+		}):Play()
+	end)
+
+	local activeDragInput = nil
+	local dragStart = nil
+	local startPos = nil
+
+	topBar.InputBegan:Connect(function(input)
+		if activeDragInput then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			activeDragInput = input
+			dragStart = input.Position
+			startPos = mainFrame.Position
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == activeDragInput then
+			local delta = input.Position - dragStart
+			local viewport = workspace.CurrentCamera.ViewportSize
+			local halfW = mainFrame.AbsoluteSize.X / 2
+			local halfH = mainFrame.AbsoluteSize.Y / 2
+
+			local newX = math.clamp(startPos.X.Offset + delta.X, -(viewport.X / 2) + halfW, (viewport.X / 2) - halfW)
+			local newY = math.clamp(startPos.Y.Offset + delta.Y, -(viewport.Y / 2) + halfH, (viewport.Y / 2) - halfH)
+
+			mainFrame.Position = UDim2.new(startPos.X.Scale, newX, startPos.Y.Scale, newY)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input == activeDragInput then
+			activeDragInput = nil
+		end
+	end)
+end
+
+local keyGui = playerGui:WaitForChild("KeySystemUI", 15)
+if keyGui then
+	local keyFrame = keyGui:WaitForChild("KeyFrame")
+	local keyGrad = keyFrame:WaitForChild("UIStroke"):WaitForChild("KeyGlowGradient")
+	local keyBox = keyFrame:WaitForChild("KeyBox")
+	local statusLabel = keyFrame:WaitForChild("StatusLabel")
+	local submitBtn = keyFrame:WaitForChild("SubmitBtn")
+
+	table.insert(activeGradients, keyGrad)
+
+	local checking = false
+	submitBtn.MouseButton1Click:Connect(function()
+		if checking then
+			return
+		end
+		checking = true
+		statusLabel.TextColor3 = Color3.fromRGB(200, 200, 210)
+		statusLabel.Text = "Checking key..."
+
+		local success = keyFunction:InvokeServer(keyBox.Text)
+		if success then
+			local menuGui = playerGui:WaitForChild("GlassAdminMenu", 10)
+			if menuGui then
+				initializeAdminMenu(menuGui)
+			end
+		else
+			statusLabel.TextColor3 = Color3.fromRGB(255, 95, 95)
+			statusLabel.Text = "Invalid key. Try again."
+			checking = false
+		end
+	end)
+end
+
+How It Works
+
+• Matching Glassmorphic Key Prompt: Players first see a centered dark glass window with the same animated white border glow, a mobile-friendly TextBox, and an Unlock Menu button.
+• Server-Verified Unlocking (VerifyAdminKey): When a player submits a key, the server checks it against VALID_KEY. If it matches, the server records the player in unlockedPlayers, deletes the key prompt, and spawns the GlassAdminMenu UI.
+• Protected Teleports: Even if someone fires the AdminAction remote manually, the server ignores the request unless their UserId is inside unlockedPlayers.
+Want to customize the key system further? Let me know if you'd like to:
+Support multiple keys (so you can give out different codes to different moderators)Save unlocked status with DataStoreService so players only have to enter the key onceAdd a close (X) button to the key window in case regular players don't have a key
+Try without personalization
+
+replace the ui name to ARGON Demo , the key system ui will be black,,,,,,,,,,,,,,,, the enter code grey, on top says key system with jjs’s font like the settings,,,,,,,, theres a close button, and the key system is draggable from te top bar,,,,,,,,,,,,,,,,,, the key system name will be Argonbomboclat
+
+To match all of your updates, the scripts below rename the main menu to ARGON Demo, set the valid key to Argonbomboclat, style the key window in solid black with a grey code input box, add a draggable top bar and close (X) button to the key system, and apply the Jujutsu Shenanigans (JJS) Finger Paint font (rbxassetid://12187375716) to the header.
+
+1. Server Script (ServerScriptService)
+
+Replace your existing Server Script with this updated code:
+lua
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local VALID_KEY = "Argonbomboclat"
+local unlockedPlayers = {}
+
+local adminEvent = ReplicatedStorage:FindFirstChild("AdminAction")
+if not adminEvent then
+	adminEvent = Instance.new("RemoteEvent")
+	adminEvent.Name = "AdminAction"
+	adminEvent.Parent = ReplicatedStorage
+end
+
+local keyFunction = ReplicatedStorage:FindFirstChild("VerifyAdminKey")
+if not keyFunction then
+	keyFunction = Instance.new("RemoteFunction")
+	keyFunction.Name = "VerifyAdminKey"
+	keyFunction.Parent = ReplicatedStorage
+end
+
+local function createGlowingBorder(parentFrame, gradientName)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 2
+	stroke.Color = Color3.fromRGB(255, 255, 255)
+	stroke.Parent = parentFrame
+
+	local strokeGradient = Instance.new("UIGradient")
+	strokeGradient.Name = gradientName
+	strokeGradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 25)),
+		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(40, 40, 50)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(40, 40, 50)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 25))
+	})
+	strokeGradient.Parent = stroke
+end
+
+local function buildKeyUI(player)
+	local playerGui = player:WaitForChild("PlayerGui")
+	if playerGui:FindFirstChild("KeySystemUI") then
+		return
+	end
+
+	local keyGui = Instance.new("ScreenGui")
+	keyGui.Name = "KeySystemUI"
+	keyGui.ResetOnSpawn = false
+	keyGui.IgnoreGuiInset = true
+	keyGui.Parent = playerGui
+
+	local keyFrame = Instance.new("Frame")
+	keyFrame.Name = "KeyFrame"
+	keyFrame.Size = UDim2.new(0.85, 0, 0, 205)
+	keyFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	keyFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	keyFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	keyFrame.BackgroundTransparency = 0
+	keyFrame.BorderSizePixel = 0
+	keyFrame.Parent = keyGui
+
+	local sizeConstraint = Instance.new("UISizeConstraint")
+	sizeConstraint.MaxSize = Vector2.new(300, 205)
+	sizeConstraint.MinSize = Vector2.new(250, 205)
+	sizeConstraint.Parent = keyFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = keyFrame
+
+	createGlowingBorder(keyFrame, "KeyGlowGradient")
+
+	local keyTopBar = Instance.new("Frame")
+	keyTopBar.Name = "KeyTopBar"
+	keyTopBar.Size = UDim2.new(1, 0, 0, 44)
+	keyTopBar.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+	keyTopBar.BorderSizePixel = 0
+	keyTopBar.Active = true
+	keyTopBar.Parent = keyFrame
+
+	local topCorner = Instance.new("UICorner")
+	topCorner.CornerRadius = UDim.new(0, 14)
+	topCorner.Parent = keyTopBar
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -54, 1, 0)
+	title.Position = UDim2.new(0, 14, 0, 0)
+	title.BackgroundTransparency = 1
+	title.Text = "KEY SYSTEM"
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.FontFace = Font.new("rbxassetid://12187375716", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+	title.TextSize = 18
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = keyTopBar
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Name = "CloseBtn"
+	closeBtn.Size = UDim2.new(0, 30, 0, 30)
+	closeBtn.Position = UDim2.new(1, -38, 0.5, -15)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	closeBtn.Text = "X"
+	closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 14
+	closeBtn.Parent = keyTopBar
+
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(0, 8)
+	closeCorner.Parent = closeBtn
+
+	local keyBox = Instance.new("TextBox")
+	keyBox.Name = "KeyBox"
+	keyBox.Size = UDim2.new(1, -32, 0, 42)
+	keyBox.Position = UDim2.new(0, 16, 0, 58)
+	keyBox.BackgroundColor3 = Color3.fromRGB(65, 65, 70)
+	keyBox.BackgroundTransparency = 0
+	keyBox.PlaceholderText = "Enter code..."
+	keyBox.PlaceholderColor3 = Color3.fromRGB(185, 185, 195)
+	keyBox.Text = ""
+	keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+	keyBox.Font = Enum.Font.GothamMedium
+	keyBox.TextSize = 14
+	keyBox.ClearTextOnFocus = false
+	keyBox.Parent = keyFrame
+
+	local boxCorner = Instance.new("UICorner")
+	boxCorner.CornerRadius = UDim.new(0, 8)
+	boxCorner.Parent = keyBox
+
+	local statusLabel = Instance.new("TextLabel")
+	statusLabel.Name = "StatusLabel"
+	statusLabel.Size = UDim2.new(1, -32, 0, 20)
+	statusLabel.Position = UDim2.new(0, 16, 0, 106)
+	statusLabel.BackgroundTransparency = 1
+	statusLabel.Text = ""
+	statusLabel.TextColor3 = Color3.fromRGB(255, 95, 95)
+	statusLabel.Font = Enum.Font.Gotham
+	statusLabel.TextSize = 12
+	statusLabel.Parent = keyFrame
+
+	local submitBtn = Instance.new("TextButton")
+	submitBtn.Name = "SubmitBtn"
+	submitBtn.Size = UDim2.new(1, -32, 0, 42)
+	submitBtn.Position = UDim2.new(0, 16, 0, 134)
+	submitBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	submitBtn.BackgroundTransparency = 0.85
+	submitBtn.Text = "UNLOCK MENU"
+	submitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	submitBtn.Font = Enum.Font.GothamBold
+	submitBtn.TextSize = 14
+	submitBtn.Parent = keyFrame
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 8)
+	btnCorner.Parent = submitBtn
+
+	local btnStroke = Instance.new("UIStroke")
+	btnStroke.Color = Color3.fromRGB(255, 255, 255)
+	btnStroke.Transparency = 0.7
+	btnStroke.Parent = submitBtn
+end
+
+local function buildAdminUI(player)
+	local playerGui = player:WaitForChild("PlayerGui")
+	if playerGui:FindFirstChild("ARGON Demo") then
+		return
+	end
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "ARGON Demo"
+	screenGui.ResetOnSpawn = false
+	screenGui.IgnoreGuiInset = true
+	screenGui.Parent = playerGui
+
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Name = "ToggleBtn"
+	toggleBtn.Size = UDim2.new(0, 44, 0, 44)
+	toggleBtn.Position = UDim2.new(1, -60, 0, 16)
+	toggleBtn.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	toggleBtn.BackgroundTransparency = 0.25
+	toggleBtn.Text = "TP"
+	toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleBtn.Font = Enum.Font.GothamBold
+	toggleBtn.TextSize = 14
+	toggleBtn.Parent = screenGui
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(1, 0)
+	toggleCorner.Parent = toggleBtn
+
+	local toggleStroke = Instance.new("UIStroke")
+	toggleStroke.Thickness = 1.5
+	toggleStroke.Color = Color3.fromRGB(255, 255, 255)
+	toggleStroke.Transparency = 0.4
+	toggleStroke.Parent = toggleBtn
+
+	local mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0.88, 0, 0, 340)
+	mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	mainFrame.BackgroundTransparency = 0.25
+	mainFrame.BorderSizePixel = 0
+	mainFrame.ClipsDescendants = true
+	mainFrame.Parent = screenGui
+
+	local sizeConstraint = Instance.new("UISizeConstraint")
+	sizeConstraint.MaxSize = Vector2.new(320, 360)
+	sizeConstraint.MinSize = Vector2.new(260, 42)
+	sizeConstraint.Parent = mainFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = mainFrame
+
+	createGlowingBorder(mainFrame, "GlowGradient")
+
+	local topBar = Instance.new("Frame")
+	topBar.Name = "TopBar"
+	topBar.Size = UDim2.new(1, 0, 0, 44)
+	topBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	topBar.BackgroundTransparency = 0.94
+	topBar.BorderSizePixel = 0
+	topBar.Active = true
+	topBar.Parent = mainFrame
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, -54, 1, 0)
+	titleLabel.Position = UDim2.new(0, 14, 0, 0)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Text = "ARGON Demo"
+	titleLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 14
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.Parent = topBar
+
+	local minButton = Instance.new("TextButton")
+	minButton.Name = "MinButton"
+	minButton.Size = UDim2.new(0, 32, 0, 32)
+	minButton.Position = UDim2.new(1, -38, 0.5, -16)
+	minButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	minButton.BackgroundTransparency = 0.88
+	minButton.Text = "-"
+	minButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	minButton.Font = Enum.Font.GothamBold
+	minButton.TextSize = 18
+	minButton.Parent = topBar
+
+	local minCorner = Instance.new("UICorner")
+	minCorner.CornerRadius = UDim.new(0, 8)
+	minCorner.Parent = minButton
+
+	local contentFrame = Instance.new("Frame")
+	contentFrame.Name = "ContentFrame"
+	contentFrame.Size = UDim2.new(1, -24, 1, -54)
+	contentFrame.Position = UDim2.new(0, 12, 0, 48)
+	contentFrame.BackgroundTransparency = 1
+	contentFrame.Parent = mainFrame
+
+	local playerList = Instance.new("ScrollingFrame")
+	playerList.Name = "PlayerList"
+	playerList.Size = UDim2.new(1, 0, 0, 165)
+	playerList.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+	playerList.BackgroundTransparency = 0.45
+	playerList.BorderSizePixel = 0
+	playerList.ScrollBarThickness = 5
+	playerList.ScrollingDirection = Enum.ScrollingDirection.Y
+	playerList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	playerList.CanvasSize = UDim2.new(0, 0, 0, 0)
+	playerList.Parent = contentFrame
+
+	local listCorner = Instance.new("UICorner")
+	listCorner.CornerRadius = UDim.new(0, 10)
+	listCorner.Parent = playerList
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 6)
+	listLayout.Parent = playerList
+
+	local listPadding = Instance.new("UIPadding")
+	listPadding.PaddingTop = UDim.new(0, 6)
+	listPadding.PaddingBottom = UDim.new(0, 6)
+	listPadding.PaddingLeft = UDim.new(0, 6)
+	listPadding.PaddingRight = UDim.new(0, 6)
+	listPadding.Parent = playerList
+
+	local selectedDisplay = Instance.new("TextLabel")
+	selectedDisplay.Name = "SelectedDisplay"
+	selectedDisplay.Size = UDim2.new(1, 0, 0, 34)
+	selectedDisplay.Position = UDim2.new(0, 0, 0, 175)
+	selectedDisplay.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	selectedDisplay.BackgroundTransparency = 0.92
+	selectedDisplay.Text = "Selected: None"
+Use code with caution.
+selectedDisplay.TextColor3 = Color3.fromRGB(210, 210, 220)
+selectedDisplay.Font = Enum.Font.GothamMedium
+selectedDisplay.TextSize = 13
+selectedDisplay.Parent = contentFrame
+local selCorner = Instance.new("UICorner")
+selCorner.CornerRadius = UDim.new(0, 8)
+selCorner.Parent = selectedDisplay
+local function createActionBtn(name, text, posX)
+local btn = Instance.new("TextButton")
+btn.Name = name
+btn.Size = UDim2.new(0.48, 0, 0, 40)
+btn.Position = UDim2.new(posX, 0, 0, 218)
+btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+btn.BackgroundTransparency = 0.85
+btn.Text = text
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 13
+btn.Parent = contentFrame
+local c = Instance.new("UICorner")
+c.CornerRadius = UDim.new(0, 8)
+c.Parent = btn
+local s = Instance.new("UIStroke")
+s.Color = Color3.fromRGB(255, 255, 255)
+s.Transparency = 0.7
+s.Parent = btn
+return btn
+end
+createActionBtn("GotoBtn", "GOTO PLAYER", 0)
+createActionBtn("BringBtn", "BRING PLAYER", 0.52)
+end
+keyFunction.OnServerInvoke = function(player, submittedKey)
+if typeof(submittedKey) == "string" and submittedKey == VALID_KEY then
+unlockedPlayers[player.UserId] = true
+local keyGui = player.PlayerGui:FindFirstChild("KeySystemUI")
+if keyGui then
+keyGui:Destroy()
+end
+buildAdminUI(player)
+return true
+end
+return false
+end
+adminEvent.OnServerEvent:Connect(function(player, action, targetUserId)
+if not unlockedPlayers[player.UserId] then
+return
+end
+local targetPlayer = Players:GetPlayerByUserId(targetUserId)
+if not targetPlayer or targetPlayer == player then
+return
+end
+local char = player.Character
+local targetChar = targetPlayer.Character
+if not char or not targetChar then
+return
+end
+local root = char:FindFirstChild("HumanoidRootPart")
+local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+if action == "Goto" and root and targetRoot then
+root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 3)
+elseif action == "Bring" and root and targetRoot then
+targetRoot.CFrame = root.CFrame + Vector3.new(0, 3, 3)
+end
+end)
+Players.PlayerAdded:Connect(function(player)
+buildKeyUI(player)
+end)
+Players.PlayerRemoving:Connect(function(player)
+unlockedPlayers[player.UserId] = nil
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+buildKeyUI(player)
+end
+
+### 2. LocalScript (`StarterPlayer > StarterPlayerScripts`)
+Replace your existing LocalScript with this updated version (handles dragging from the Key System top bar, closing the Key System via the **`X`** button, and loading **ARGON Demo** when unlocked):
+
+```lua
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+local adminEvent = ReplicatedStorage:WaitForChild("AdminAction")
+local keyFunction = ReplicatedStorage:WaitForChild("VerifyAdminKey")
+
+local activeGradients = {}
+
+RunService.RenderStepped:Connect(function(dt)
+	for i = #activeGradients, 1, -1 do
+		local grad = activeGradients[i]
+		if grad and grad.Parent then
+			grad.Rotation = (grad.Rotation + (120 * dt)) % 360
+		else
+			table.remove(activeGradients, i)
+		end
+	end
+end)
+
+local function makeDraggable(dragHandle, targetFrame)
+	local activeDragInput = nil
+	local dragStart = nil
+	local startPos = nil
+
+	dragHandle.InputBegan:Connect(function(input)
+		if activeDragInput then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			activeDragInput = input
+			dragStart = input.Position
+			startPos = targetFrame.Position
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == activeDragInput and targetFrame and targetFrame.Parent then
+			local delta = input.Position - dragStart
+			local viewport = workspace.CurrentCamera.ViewportSize
+			local halfW = targetFrame.AbsoluteSize.X / 2
+			local halfH = targetFrame.AbsoluteSize.Y / 2
+
+			local newX = math.clamp(startPos.X.Offset + delta.X, -(viewport.X / 2) + halfW, (viewport.X / 2) - halfW)
+			local newY = math.clamp(startPos.Y.Offset + delta.Y, -(viewport.Y / 2) + halfH, (viewport.Y / 2) - halfH)
+
+			targetFrame.Position = UDim2.new(startPos.X.Scale, newX, startPos.Y.Scale, newY)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input == activeDragInput then
+			activeDragInput = nil
+		end
+	end)
+end
+
+local function initializeAdminMenu(screenGui)
+	local toggleBtn = screenGui:WaitForChild("ToggleBtn")
+	local mainFrame = screenGui:WaitForChild("MainFrame")
+	local strokeGradient = mainFrame:WaitForChild("UIStroke"):WaitForChild("GlowGradient")
+	local topBar = mainFrame:WaitForChild("TopBar")
+	local minButton = topBar:WaitForChild("MinButton")
+	local contentFrame = mainFrame:WaitForChild("ContentFrame")
+	local playerList = contentFrame:WaitForChild("PlayerList")
+	local selectedDisplay = contentFrame:WaitForChild("SelectedDisplay")
+	local gotoBtn = contentFrame:WaitForChild("GotoBtn")
+	local bringBtn = contentFrame:WaitForChild("BringBtn")
+
+	table.insert(activeGradients, strokeGradient)
+	makeDraggable(topBar, mainFrame)
+
+	local selectedUserId = nil
+
+	toggleBtn.MouseButton1Click:Connect(function()
+		mainFrame.Visible = not mainFrame.Visible
+	end)
+
+	gotoBtn.MouseButton1Click:Connect(function()
+		if selectedUserId then
+			adminEvent:FireServer("Goto", selectedUserId)
+		end
+	end)
+
+	bringBtn.MouseButton1Click:Connect(function()
+		if selectedUserId then
+			adminEvent:FireServer("Bring", selectedUserId)
+		end
+	end)
+
+	local function refreshPlayers()
+		for _, child in ipairs(playerList:GetChildren()) do
+			if child:IsA("TextButton") then
+				child:Destroy()
+			end
+		end
+
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local item = Instance.new("TextButton")
+			item.Size = UDim2.new(1, 0, 0, 36)
+			item.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			item.BackgroundTransparency = (selectedUserId == plr.UserId) and 0.75 or 0.92
+			item.Text = "  " .. plr.DisplayName .. " (@" .. plr.Name .. ")"
+			item.TextColor3 = Color3.fromRGB(245, 245, 250)
+			item.Font = Enum.Font.Gotham
+			item.TextSize = 13
+			item.TextXAlignment = Enum.TextXAlignment.Left
+			item.Parent = playerList
+
+			local itemCorner = Instance.new("UICorner")
+			itemCorner.CornerRadius = UDim.new(0, 6)
+			itemCorner.Parent = item
+
+			item.MouseButton1Click:Connect(function()
+				selectedUserId = plr.UserId
+				selectedDisplay.Text = "Selected: " .. plr.DisplayName
+				refreshPlayers()
+			end)
+		end
+	end
+
+	Players.PlayerAdded:Connect(refreshPlayers)
+	Players.PlayerRemoving:Connect(function(plr)
+		if selectedUserId == plr.UserId then
+			selectedUserId = nil
+			selectedDisplay.Text = "Selected: None"
+		end
+		task.defer(refreshPlayers)
+	end)
+	refreshPlayers()
+
+	local minimized = false
+	minButton.MouseButton1Click:Connect(function()
+		minimized = not minimized
+		minButton.Text = minimized and "+" or "-"
+		local targetSize = minimized and UDim2.new(0.88, 0, 0, 44) or UDim2.new(0.88, 0, 0, 340)
+		TweenService:Create(mainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = targetSize
+		}):Play()
+	end)
+end
+
+local keyGui = playerGui:WaitForChild("KeySystemUI", 15)
+if keyGui then
+	local keyFrame = keyGui:WaitForChild("KeyFrame")
+	local keyGrad = keyFrame:WaitForChild("UIStroke"):WaitForChild("KeyGlowGradient")
+	local keyTopBar = keyFrame:WaitForChild("KeyTopBar")
+	local closeBtn = keyTopBar:WaitForChild("CloseBtn")
+	local keyBox = keyFrame:WaitForChild("KeyBox")
+	local statusLabel = keyFrame:WaitForChild("StatusLabel")
+	local submitBtn = keyFrame:WaitForChild("SubmitBtn")
+
+	table.insert(activeGradients, keyGrad)
+	makeDraggable(keyTopBar, keyFrame)
+
+	closeBtn.MouseButton1Click:Connect(function()
+		keyGui:Destroy()
+	end)
+
+	local checking = false
+	submitBtn.MouseButton1Click:Connect(function()
+		if checking then
+			return
+		end
+		checking = true
+		statusLabel.TextColor3 = Color3.fromRGB(200, 200, 210)
+		statusLabel.Text = "Checking key..."
+
+		local success = keyFunction:InvokeServer(keyBox.Text)
+		if success then
+			local menuGui = playerGui:WaitForChild("ARGON Demo", 10)
+			if menuGui then
+				initializeAdminMenu(menuGui)
+			end
+		else
+			statusLabel.TextColor3 = Color3.fromRGB(255, 95, 95)
+			statusLabel.Text = "Invalid key. Try again."
+			checking = false
+		end
+	end)
+end
